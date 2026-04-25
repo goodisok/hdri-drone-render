@@ -1,0 +1,25 @@
+# HDRI assets (too large for git, use download_assets.sh)
+hdri/*.hdr
+hdri/*.exr
+
+# 3D models (may have redistribution restrictions)
+models/*.glb
+models/*.gltf
+models/*.obj
+models/*.fbx
+
+# Rendered output
+output/
+
+# Blender temp
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary render files
+/tmp/

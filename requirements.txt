@@ -1,0 +1,8 @@
+# Blender is required but installed separately (not via pip).
+# See README.md for Blender installation instructions.
+
+# Optional: for real-time frame publishing (render_eevee_realtime.py)
+pyzmq>=25.0
+
+# Optional: for training with the generated dataset
+ultralytics>=8.0
