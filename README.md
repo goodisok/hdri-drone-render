@@ -1,5 +1,7 @@
 # Synthetic Drone Detection Dataset Generator
 
+[中文文档 (Chinese)](README_CN.md)
+
 Generate photorealistic synthetic datasets for training drone detection models (YOLOv8, etc.) using **Blender Cycles** path-tracing with **HDRI** Image-Based Lighting.
 
 The key idea: HDRI panoramic skies provide physically accurate lighting that simultaneously serves as the background and light source, ensuring the 3D drone model's shading, shadows, and reflections are naturally consistent with the environment — no manual light setup needed.
