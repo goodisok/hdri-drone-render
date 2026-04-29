@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+tasks.db
+.hermes/
+.env
+.DS_Store
+outputs/*
+!outputs/.gitkeep
+*.egg-info/
+dist/
+build/

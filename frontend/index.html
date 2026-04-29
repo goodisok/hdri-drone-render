@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HDRI Drone Render Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<nav class="sidebar">
+    <div class="sidebar-header">
+        <h1>
+            <i class="bi-drone"></i> HDRI Drone
+            <span class="badge">v1.0</span>
+        </h1>
+    </div>
+    <div class="sidebar-nav">
+        <button class="nav-item active" data-page="dashboard">
+            <span class="icon"><i class="bi-speedometer2"></i></span> 仪表盘
+        </button>
+        <button class="nav-item" data-page="new-task">
+            <span class="icon"><i class="bi-plus-circle"></i></span> 新建任务
+        </button>
+        <button class="nav-item" data-page="tasks">
+            <span class="icon"><i class="bi-list-task"></i></span> 任务列表
+        </button>
+        <button class="nav-item" data-page="assets">
+            <span class="icon"><i class="bi-boxes"></i></span> 资产管理
+        </button>
+        <button class="nav-item" data-page="settings">
+            <span class="icon"><i class="bi-gear"></i></span> 系统设置
+        </button>
+    </div>
+    <div class="sidebar-footer">
+        <div><span class="status-dot offline" id="status-dot"></span><span id="status-text">检查中...</span></div>
+        <div style="margin-top:4px;">Blender: <span id="blender-status">-</span></div>
+    </div>
+</nav>
+
+<!-- ── Main Content ── -->
+<main class="main-content">
+
+    <!-- ═══════════ Dashboard ═══════════ -->
+    <div class="page active" id="page-dashboard">
+        <div class="page-header">
+            <h2><i class="bi-speedometer2"></i> 仪表盘</h2>
+            <p>系统状态概览</p>
+        </div>
+        <div class="page-body">
+            <div class="stats-grid" id="dashboard-stats">
+                <div class="stat-card">
+                    <div class="label">总任务数</div>
+                    <div class="value" id="stat-total">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">运行中</div>
+                    <div class="value" id="stat-running">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">已完成</div>
+                    <div class="value" id="stat-completed">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">本地资产</div>
+                    <div class="value" id="stat-assets">-</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header"><i class="bi-clock-history"></i> 最近任务</div>
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>ID</th><th>名称</th><th>状态</th><th>进度</th><th>时间</th></tr></thead>
+                            <tbody id="dashboard-task-list"><tr><td colspan="5" style="text-align:center;color:var(--text-secondary);">加载中...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi-info-circle"></i> 系统信息</div>
+                    <div id="system-info">
+                        <div style="margin-bottom:8px;"><strong>Blender:</strong> <span id="info-blender">检查中...</span></div>
+                        <div style="margin-bottom:8px;"><strong>GPU:</strong> <span id="info-gpu">检查中...</span></div>
+                        <div style="margin-bottom:8px;"><strong>本地模型:</strong> <span id="info-models">-</span></div>
+                        <div style="margin-bottom:8px;"><strong>本地 HDRI:</strong> <span id="info-hdri">-</span></div>
+                        <div style="margin-bottom:8px;"><strong>输出目录:</strong> <span id="info-outputs">-</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ New Task ═══════════ -->
+    <div class="page" id="page-new-task">
+        <div class="page-header">
+            <h2><i class="bi-plus-circle"></i> 新建渲染任务</h2>
+            <p>配置参数，生成无人机检测数据集</p>
+        </div>
+        <div class="page-body">
+            <div class="grid-2">
+                <!-- Left Column: Configuration -->
+                <div>
+                    <div class="card">
+                        <div class="card-header">模型选择</div>
+                        <div class="form-group">
+                            <label>3D 无人机模型</label>
+                            <select class="form-control" id="task-model" onchange="onModelChange()">
+                                <option value="">-- 选择模型 --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>或输入模型路径</label>
+                            <input class="form-control" id="task-model-path" placeholder="C:\path\to\model.glb" oninput="onModelPathInput()">
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">HDRI 天空</div>
+                        <div class="form-group">
+                            <label>HDRI 文件</label>
+                            <select class="form-control" id="task-hdri">
+                                <option value="auto">自动随机 (所有可用 HDRI)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>或输入 HDRI 目录路径</label>
+                            <input class="form-control" id="task-hdri-path" placeholder="留空使用 assets/hdri">
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">渲染参数</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>生成数量</label>
+                                <input class="form-control" type="number" id="task-num" value="100" min="1" max="10000">
+                            </div>
+                            <div class="form-group">
+                                <label>采样数 (samples)</label>
+                                <input class="form-control" type="number" id="task-samples" value="32" min="1" max="4096">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>宽度</label>
+                                <input class="form-control" type="number" id="task-width" value="1920" min="320" max="7680">
+                            </div>
+                            <div class="form-group">
+                                <label>高度</label>
+                                <input class="form-control" type="number" id="task-height" value="1080" min="240" max="4320">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>最小像素面积</label>
+                                <input class="form-control" type="number" id="task-min-pixels" value="100" min="1" max="10000">
+                            </div>
+                            <div class="form-group">
+                                <label>随机种子</label>
+                                <input class="form-control" type="number" id="task-seed" value="42">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>训练集比例</label>
+                                <input class="form-control" type="number" id="task-train-ratio" value="0.8" min="0" max="1" step="0.05">
+                            </div>
+                            <div class="form-group">
+                                <label>验证集比例</label>
+                                <input class="form-control" type="number" id="task-val-ratio" value="0.15" min="0" max="1" step="0.05">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>任务名称 (可选)</label>
+                            <input class="form-control" id="task-name" placeholder="例如: 快速测试 v1">
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn-primary" onclick="createTask()" id="btn-submit">
+                            <i class="bi-play-fill"></i> 开始生成
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetForm()">
+                            <i class="bi-arrow-counterclockwise"></i> 重置
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Preview & Info -->
+                <div>
+                    <div class="card">
+                        <div class="card-header">模型预览</div>
+                        <div id="model-preview" style="text-align:center;padding:40px;color:var(--text-secondary);">
+                            <i class="bi-image" style="font-size:48px;display:block;margin-bottom:12px;"></i>
+                            选择模型后显示预览信息
+                        </div>
+                        <div id="model-info" style="display:none;"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">渲染预估</div>
+                        <div id="render-estimate">
+                            <div>分辨率: <strong id="est-resolution">1920×1080</strong></div>
+                            <div>数量: <strong id="est-count">100</strong> 张</div>
+                            <div>预估时间: <strong id="est-time">计算中...</strong></div>
+                            <div>输出格式: <strong>YOLO (JPEG + .txt)</strong></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">快速预设</div>
+                        <button class="btn btn-sm btn-secondary" onclick="applyPreset('quick')" style="margin-bottom:8px;width:100%;justify-content:center;">
+                            <i class="bi-lightning-fill"></i> 快速测试 (50张, 16 samples, 640×480)
+                        </button>
+                        <button class="btn btn-sm btn-secondary" onclick="applyPreset('standard')" style="margin-bottom:8px;width:100%;justify-content:center;">
+                            <i class="bi-gear-fill"></i> 标准训练 (500张, 32 samples, 1920×1080)
+                        </button>
+                        <button class="btn btn-sm btn-secondary" onclick="applyPreset('quality')" style="width:100%;justify-content:center;">
+                            <i class="bi-stars"></i> 高质量 (200张, 256 samples, 3840×2160)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ Tasks ═══════════ -->
+    <div class="page" id="page-tasks">
+        <div class="page-header">
+            <h2><i class="bi-list-task"></i> 任务列表</h2>
+            <p>查看和管理渲染任务</p>
+        </div>
+        <div class="page-body">
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                    <span class="card-header" style="margin-bottom:0;">所有任务</span>
+                    <button class="btn btn-sm btn-secondary" onclick="loadTasks()"><i class="bi-arrow-clockwise"></i> 刷新</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>名称</th><th>模型</th><th>数量</th><th>状态</th><th>进度</th><th>创建时间</th><th>操作</th></tr>
+                        </thead>
+                        <tbody id="task-list-body">
+                            <tr><td colspan="8" style="text-align:center;color:var(--text-secondary);">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Task Detail (shown when a task is selected) -->
+            <div id="task-detail" style="display:none;">
+                <div class="card">
+                    <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span>任务详情 #<span id="detail-id"></span></span>
+                        <div>
+                            <button class="btn btn-sm btn-secondary" onclick="closeDetail()"><i class="bi-x-lg"></i> 关闭</button>
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <table>
+                                <tr><td style="font-weight:500;width:120px;">名称</td><td id="detail-name"></td></tr>
+                                <tr><td style="font-weight:500;">模型</td><td id="detail-model"></td></tr>
+                                <tr><td style="font-weight:500;">HDRI</td><td id="detail-hdri"></td></tr>
+                                <tr><td style="font-weight:500;">分辨率</td><td id="detail-resolution"></td></tr>
+                                <tr><td style="font-weight:500;">采样数</td><td id="detail-samples"></td></tr>
+                                <tr><td style="font-weight:500;">状态</td><td id="detail-status"></td></tr>
+                                <tr><td style="font-weight:500;">创建时间</td><td id="detail-created"></td></tr>
+                            </table>
+                        </div>
+                        <div>
+                            <div style="font-weight:500;margin-bottom:8px;">渲染进度</div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar-fill" id="detail-progress-bar" style="width:0%"></div>
+                            </div>
+                            <div class="progress-text" id="detail-progress-text">0 / 0 张</div>
+                            <div style="margin-top:12px;">
+                                <button class="btn btn-danger btn-sm" onclick="cancelTask()" id="btn-cancel-task">
+                                    <i class="bi-stop-fill"></i> 取消任务
+                                </button>
+                                <button class="btn btn-secondary btn-sm" onclick="viewOutputs()" id="btn-view-outputs" style="display:none;">
+                                    <i class="bi-eye-fill"></i> 查看结果
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">渲染日志</div>
+                        <div class="log-container" id="detail-logs">
+                            <div style="color:var(--text-secondary);">等待日志...</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">结果预览</div>
+                        <div id="detail-outputs">
+                            <div style="text-align:center;padding:20px;color:var(--text-secondary);">
+                                <i class="bi-images" style="font-size:32px;display:block;margin-bottom:8px;"></i>
+                                渲染完成后显示预览
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ Assets ═══════════ -->
+    <div class="page" id="page-assets">
+        <div class="page-header">
+            <h2><i class="bi-boxes"></i> 资产管理</h2>
+            <p>管理本地模型和 HDRI，浏览在线资源</p>
+        </div>
+        <div class="page-body">
+            <!-- Models Tab -->
+            <div class="card">
+                <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+                    <span><i class="bi-cpu"></i> 3D 模型</span>
+                    <div>
+                        <button class="btn btn-sm btn-secondary" onclick="loadModels()"><i class="bi-arrow-clockwise"></i> 刷新</button>
+                        <button class="btn btn-sm btn-primary" onclick="showUploadModel()"><i class="bi-upload"></i> 上传</button>
+                    </div>
+                </div>
+                <div class="asset-grid" id="model-grid">
+                    <div style="text-align:center;padding:20px;color:var(--text-secondary);grid-column:1/-1;">加载中...</div>
+                </div>
+            </div>
+
+            <!-- HDRI Tab -->
+            <div class="card">
+                <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+                    <span><i class="bi-sun"></i> HDRI 天空</span>
+                    <div>
+                        <button class="btn btn-sm btn-secondary" onclick="loadHdri()"><i class="bi-arrow-clockwise"></i> 刷新</button>
+                        <button class="btn btn-sm btn-primary" onclick="showBrowseHdri()"><i class="bi-cloud-download"></i> 浏览 Polyhaven</button>
+                    </div>
+                </div>
+                <div class="asset-grid" id="hdri-grid">
+                    <div style="text-align:center;padding:20px;color:var(--text-secondary);grid-column:1/-1;">加载中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ Settings ═══════════ -->
+    <div class="page" id="page-settings">
+        <div class="page-header">
+            <h2><i class="bi-gear"></i> 系统设置</h2>
+            <p>Blender 路径、GPU 配置等</p>
+        </div>
+        <div class="page-body">
+            <div class="card">
+                <div class="card-header">Blender 配置</div>
+                <div class="form-group">
+                    <label>Blender 可执行文件路径</label>
+                    <input class="form-control" id="settings-blender-path" placeholder="自动检测中...">
+                </div>
+                <div class="form-group">
+                    <label>GPU 状态</label>
+                    <div id="settings-gpu-info">检测中...</div>
+                </div>
+                <button class="btn btn-primary" onclick="detectBlender()"><i class="bi-search"></i> 重新检测</button>
+            </div>
+
+            <div class="card">
+                <div class="card-header">数据目录</div>
+                <table>
+                    <tr><td style="font-weight:500;">HDRI 目录</td><td id="settings-hdri-dir">-</td></tr>
+                    <tr><td style="font-weight:500;">模型目录</td><td id="settings-models-dir">-</td></tr>
+                    <tr><td style="font-weight:500;">输出目录</td><td id="settings-outputs-dir">-</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<!-- ── Modals ── -->
+<div class="modal-overlay" id="modal-upload">
+    <div class="modal-box">
+        <h3>上传 3D 模型</h3>
+        <div class="form-group">
+            <label>选择文件 (.glb, .obj, .fbx)</label>
+            <input class="form-control" type="file" id="upload-file" accept=".glb,.gltf,.obj,.fbx,.stl">
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" onclick="uploadModel()">上传</button>
+            <button class="btn btn-secondary" onclick="closeModal('modal-upload')">取消</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-browse-hdri">
+    <div class="modal-box" style="max-width:700px;">
+        <h3>浏览 Polyhaven HDRI</h3>
+        <div class="form-group">
+            <input class="form-control" id="hdri-search" placeholder="搜索..." oninput="searchPolyhaven()">
+        </div>
+        <div style="max-height:400px;overflow-y:auto;" id="hdri-search-results">
+            <div style="text-align:center;padding:20px;color:var(--text-secondary);">输入关键字搜索...</div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════ JavaScript ══════ -->
+<script src="js/app.js"></script>
+</body>
+</html>
